@@ -9,7 +9,7 @@ Y="$(printf '\033[1;33m')"
 W="$(printf '\033[1;37m')"
 C="$(printf '\033[1;36m')"
 
-REPO_URL="https://github.com/TecnicalBot/modded-distro"
+REPO_URL="https://github.com/lin211522-ai/modded-distro"
 REPO_TARBALL="$REPO_URL/archive/refs/heads/main.tar.gz"
 PD_BASE="${PREFIX:-}/var/lib/proot-distro"
 CONTAINER="ubuntu"
@@ -116,10 +116,11 @@ prepare_assets() {
 }
 
 ensure_proot_distro() {
-    if ! command -v proot-distro >/dev/null 2>&1; then
-        log "Installing proot-distro..."
+    if ! command -v chroot-distro >/dev/null 2>&1; then
+        log "Installing chroot-distro..."
         pkg update -y
-        pkg install -y proot-distro
+        pkg install -y python
+        pip install chroot-distro
     fi
 
     if ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
@@ -128,7 +129,7 @@ ensure_proot_distro() {
 }
 
 pd_supports_oci() {
-    proot-distro list --help 2>&1 | grep -q -- '--image'
+    chroot-distro list --help 2>&1 | grep -q -- '--image'
 }
 
 container_exists() {
@@ -157,10 +158,10 @@ install_ubuntu() {
     if container_exists; then
         if [ "$MODE" = "reset" ]; then
             warn "Removing the existing Ubuntu container (all data inside it will be lost)..."
-            proot-distro remove "$CONTAINER"
+            chroot-distro remove "$CONTAINER"
         else
             log "Existing Ubuntu installation found. Keeping your data."
-            proot-distro login "$CONTAINER" -- true </dev/null
+            chroot-distro login "$CONTAINER" -- true </dev/null
             return
         fi
     fi
@@ -169,22 +170,22 @@ install_ubuntu() {
         # proot-distro v5 can pull a specific release. Ubuntu 24.04 is the
         # newest release its documentation recommends for desktop use.
         log "Installing Ubuntu 24.04..."
-        proot-distro install ubuntu:24.04
+        chroot-distro install ubuntu:24.04
     else
-        warn "Your proot-distro is older than v5. Installing its bundled Ubuntu;"
+        warn "Your chroot-distro is older than v5. Installing its bundled Ubuntu;"
         warn "run 'pkg upgrade' and then 'install.sh --reset' for Ubuntu 24.04."
-        proot-distro install ubuntu
+        chroot-distro install ubuntu
     fi
 
     # Touch the container once. On proot-distro v5 this also migrates a legacy
     # v4 rootfs to the new containers/<name>/rootfs location.
-    proot-distro login "$CONTAINER" -- true </dev/null
+    chroot-distro login "$CONTAINER" -- true </dev/null
 }
 
 # Keep maintainer scripts from trying to start services inside PRoot.
 container_services_off() {
     SERVICES_OFF=1
-    proot-distro login "$CONTAINER" -- bash -s <<'EOF'
+    chroot-distro login "$CONTAINER" -- bash -s <<'EOF'
 set -e
 printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d
 chmod +x /usr/sbin/policy-rc.d
@@ -193,7 +194,7 @@ EOF
 }
 
 container_services_on() {
-    proot-distro login "$CONTAINER" -- bash -s <<'EOF'
+    chroot-distro login "$CONTAINER" -- bash -s <<'EOF'
 set -e
 if [ -f /usr/sbin/policy-rc.d ] &&
    [ "$(cat /usr/sbin/policy-rc.d)" = "$(printf '#!/bin/sh\nexit 101')" ]; then
@@ -207,7 +208,7 @@ EOF
 base_provision() {
     log "Installing the XFCE desktop..."
     container_services_off
-    proot-distro login "$CONTAINER" -- bash -s <<'EOF'
+    chroot-distro login "$CONTAINER" -- bash -s <<'EOF'
 set -e
 export DEBIAN_FRONTEND=noninteractive
 export LC_ALL=C.UTF-8
@@ -254,7 +255,7 @@ EOF
 
 adding_user() {
     log "Configuring the Ubuntu user..."
-    proot-distro login "$CONTAINER" -- bash -s <<'EOF'
+    chroot-distro login "$CONTAINER" -- bash -s <<'EOF'
 set -e
 
 if ! id -u ubuntu >/dev/null 2>&1; then
@@ -283,7 +284,7 @@ EOF
 
     cat > "$PREFIX/bin/ubuntu" <<'EOF'
 #!/data/data/com.termux/files/usr/bin/sh
-exec proot-distro login --user ubuntu ubuntu "$@"
+exec chroot-distro login --user ubuntu ubuntu "$@"
 EOF
     chmod +x "$PREFIX/bin/ubuntu"
 }
@@ -305,7 +306,7 @@ copy_assets() {
 install_theme_packages() {
     log "Installing theme packages..."
     container_services_off
-    proot-distro login "$CONTAINER" -- bash -s <<'EOF'
+    chroot-distro login "$CONTAINER" -- bash -s <<'EOF'
 set -e
 export DEBIAN_FRONTEND=noninteractive
 export LC_ALL=C.UTF-8
@@ -325,7 +326,7 @@ EOF
 install_extras() {
     log "Installing Firefox and gedit..."
     container_services_off
-    proot-distro login "$CONTAINER" -- bash -s <<'EOF'
+    chroot-distro login "$CONTAINER" -- bash -s <<'EOF'
 set -e
 export DEBIAN_FRONTEND=noninteractive
 export LC_ALL=C.UTF-8
@@ -366,7 +367,7 @@ EOF
 configure_firefox() {
     local home
     home="$(ubuntu_home)" || home="/home/ubuntu"
-    proot-distro login --user ubuntu "$CONTAINER" -- env HOME="$home" bash -s <<'EOF'
+    chroot-distro login --user ubuntu "$CONTAINER" -- env HOME="$home" bash -s <<'EOF'
 set -e
 if ! command -v firefox-esr >/dev/null 2>&1; then
     echo "firefox-esr is not installed; skipping profile settings."
@@ -433,7 +434,7 @@ EOF
 
     local home
     home="$(ubuntu_home)" || home="/home/ubuntu"
-    proot-distro login --user ubuntu "$CONTAINER" -- env HOME="$home" bash -s <<'EOF'
+    chroot-distro login --user ubuntu "$CONTAINER" -- env HOME="$home" bash -s <<'EOF'
 set -e
 touch "$HOME/.bashrc"
 if ! grep -q '# >>> modded-distro >>>' "$HOME/.bashrc"; then
@@ -454,7 +455,7 @@ apply_theme() {
     log "Applying the Ubuntu theme..."
     local home
     home="$(ubuntu_home)" || home="/home/ubuntu"
-    proot-distro login --user ubuntu "$CONTAINER" -- \
+    chroot-distro login --user ubuntu "$CONTAINER" -- \
         env HOME="$home" SKIP_PACKAGES=1 MODDED_DISTRO_DIR=/opt/modded-distro \
         bash /opt/modded-distro/theme/theme.sh </dev/null
 }
@@ -463,7 +464,7 @@ uninstall_all() {
     if container_exists; then
         warn "Removing the Ubuntu container and all data inside it..."
         if command -v proot-distro >/dev/null 2>&1; then
-            proot-distro remove "$CONTAINER"
+            chroot-distro remove "$CONTAINER"
         else
             rm -rf "$PD_BASE/containers/$CONTAINER" "$PD_BASE/installed-rootfs/$CONTAINER"
         fi
