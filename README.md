@@ -7,9 +7,8 @@
 - Looks and feels like the official Ubuntu Desktop (Yaru theme, wallpapers, Plank dock)
 - Lightweight (uses the XFCE desktop environment)
 - Audio output fixed and working
-- Firefox ESR installed from Mozilla's APT repository (Ubuntu's `firefox` package is a Snap
-  wrapper, and Snap does not work under PRoot)
-- No root required
+- Firefox ESR installed from Mozilla's APT repository
+- Root required
 - **Never deletes an existing Ubuntu installation unless you ask it to**
 
 ## Video Guide
@@ -23,7 +22,7 @@
 
 ## Prerequisites
 
-- Android device (no root required)
+- Android device
 - Termux (install from the official
   <a href="https://github.com/termux/termux-app/releases/latest">GitHub releases</a>,
   not the Play Store version)
@@ -37,7 +36,7 @@
 Paste the following command into Termux:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/TecnicalBot/modded-distro/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/lin211522-ai/modded-distro/main/install.sh | bash
 ```
 
 Without any option the installer:
@@ -74,13 +73,13 @@ Examples:
 
 ```bash
 # Repair an existing installation without deleting anything
-curl -fsSL https://raw.githubusercontent.com/TecnicalBot/modded-distro/main/install.sh | bash -s -- --full
+curl -fsSL https://raw.githubusercontent.com/lin211522-ai/modded-distro/main/install.sh | bash -s -- --full
 
 # Completely reinstall Ubuntu (DATA LOSS)
-curl -fsSL https://raw.githubusercontent.com/TecnicalBot/modded-distro/main/install.sh | bash -s -- --reset
+curl -fsSL https://raw.githubusercontent.com/lin211522-ai/modded-distro/main/install.sh | bash -s -- --reset
 
 # Uninstall
-curl -fsSL https://raw.githubusercontent.com/TecnicalBot/modded-distro/main/install.sh | bash -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/lin211522-ai/modded-distro/main/install.sh | bash -s -- --uninstall
 ```
 
 ## Starting Ubuntu
@@ -177,11 +176,11 @@ the desktop is running.
 The easiest way:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/TecnicalBot/modded-distro/main/install.sh | bash -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/lin211522-ai/modded-distro/main/install.sh | bash -s -- --uninstall
 ```
 
 This removes the Ubuntu container and all data inside it, the `ubuntu` launcher and the
-audio block in Termux's `~/.bashrc`. Termux packages such as `proot-distro` and
+audio block in Termux's `~/.bashrc`. Termux packages such as `chroot-distro` and
 `pulseaudio` are left installed because other things may use them.
 
 Manual removal:
@@ -198,12 +197,12 @@ Then remove the `# >>> modded-distro audio >>>` block from `~/.bashrc` if you ad
 - **VNC connects but the screen is black:** run `vncstop` and then `vncstart` inside
   Ubuntu. The scripts remove stale X locks and force display `:1`.
 - **`ubuntu: command not found`:** reopen Termux, or run
-  `proot-distro login --user ubuntu ubuntu`.
+  `chroot-distro login --user ubuntu ubuntu`.
 - **`firefox-esr` is missing:** run the installer with `--full` so it can add Mozilla's
   repository and retry the installation.
 - **The desktop package installation hangs:** the installer neutralises the `udisks2`
   post-install script, which cannot run under PRoot, before configuring packages.
-- **Older proot-distro:** proot-distro v5 or newer is required for the pinned Ubuntu
+- **Older chroot-distro:** chroot-distro v5 or newer is required for the pinned Ubuntu
   24.04 image. Run `pkg upgrade` in Termux and reinstall with `--reset`.
 
 ## License
